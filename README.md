@@ -27,13 +27,23 @@ cargo test --locked --manifest-path crates/discovery/Cargo.toml
 cargo install --locked --path crates/discovery --root /your/tools
 ```
 
-Добавьте `/your/tools/bin` в PATH, укажите `services.discovery/rust: {command: [lekalo-rust-discovery]}` в `lekalo.yaml` и выполните `lekalo runtime lock`. Операции: `describe`, `discovery.describe`, `discovery.inspect`; входные файлы передаются как данные, процесс не читает проект. [Контракт сервиса](https://github.com/ichinya/lekalo/blob/feat/external-services-241/docs/external-services.md). Сборка сервиса использует `debug=0`, `incremental=false`.
+Добавьте `/your/tools/bin` в PATH, укажите сервис в `lekalo.yaml` (строгий блочный YAML или JSON, без inline flow-синтаксиса) и выполните `lekalo runtime lock`:
+
+```yaml
+schema: lekalo/runtime-config/v1
+services:
+  discovery/rust:
+    command:
+      - lekalo-rust-discovery
+```
+
+Операции: `describe`, `discovery.describe`, `discovery.inspect`; входные файлы передаются как данные, процесс не читает проект. [Контракт сервиса](https://github.com/ichinya/lekalo/blob/main/docs/external-services.md). Сборка сервиса использует `debug=0`, `incremental=false`.
 
 ## Нативная проверка контрактов
 
 `lekalo-rust-check` получает Rust-исходники и правила через stdin по
 `lekalo/runtime/v1`. Использует нативную грамматику Tree-sitter Rust 0.24.0.
-Поддерживает `describe` и `check`, факты `source.declarations/v1` и
+Поддерживает `describe`, `check` и `target.version`, факты `source.declarations/v1` и
 `source.matches/v1`, а также bindings `lekalo-rust.queries/v1` из существующих
 пакетов правил.
 

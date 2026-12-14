@@ -2,7 +2,7 @@ use serde_json::{json, Value};
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-fn request(operation: &str, input: Value) -> Value {
+fn invoke(operation: &str, input: Value) -> std::process::Output {
     let mut child = Command::new(env!("CARGO_BIN_EXE_lekalo-rust-check"))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -17,24 +17,71 @@ fn request(operation: &str, input: Value) -> Value {
         .write_all(&serde_json::to_vec(&wire).unwrap())
         .unwrap();
     drop(stdin);
-    let output = child.wait_with_output().unwrap();
+    child.wait_with_output().unwrap()
+}
+
+fn request(operation: &str, input: Value) -> Value {
+    let output = invoke(operation, input);
     assert!(output.status.success());
     let response: Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(response["protocol"], wire["protocol"]);
-    assert_eq!(response["request_id"], wire["request_id"]);
+    assert_eq!(response["protocol"], "lekalo/runtime/v1");
+    assert_eq!(response["request_id"], "test-request");
     response["result"].clone()
 }
 
 #[test]
 fn advertises_the_same_syntax_capabilities_as_the_portable_runtime() {
     let info = request("describe", json!({}));
+    let mut keys: Vec<&str> = info
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect();
+    keys.sort();
+    assert_eq!(
+        keys,
+        vec!["capabilities", "id", "operations", "rules_api", "version"]
+    );
     assert_eq!(info["id"], "lekalo-rust");
     assert_eq!(
         info["capabilities"],
         json!(["source.declarations/v1", "source.matches/v1"])
     );
-    assert_eq!(info["operations"], json!(["check"]));
+    assert_eq!(info["operations"], json!(["check", "target.version"]));
     assert_eq!(info["rules_api"], json!(["lekalo/contract-rules/v1"]));
+}
+
+#[test]
+fn evaluates_target_version_for_editions_and_toolchain_bounds() {
+    for version in [
+        "2018", "2021", "2024", "1.70", "1.70.0", "1.89.0", "1.99", "1.99.5",
+    ] {
+        assert_eq!(
+            request("target.version", json!({ "version": version })),
+            json!({ "version": version, "supported": true }),
+            "{version}"
+        );
+    }
+    for version in [
+        "2015", "2027", "2024.0", "1.69", "1.69.9", "1.100", "2.0", "1", "1.089", "nightly",
+    ] {
+        assert_eq!(
+            request("target.version", json!({ "version": version })),
+            json!({ "version": version, "supported": false }),
+            "{version}"
+        );
+    }
+    for bad_input in [
+        json!({}),
+        json!({ "version": "" }),
+        json!({ "version": 2021 }),
+        json!({ "version": "2024", "extra": true }),
+    ] {
+        let output = invoke("target.version", bad_input);
+        assert_eq!(output.status.code(), Some(2));
+        assert!(output.stdout.is_empty());
+    }
 }
 
 #[test]
