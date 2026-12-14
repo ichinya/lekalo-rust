@@ -58,11 +58,27 @@ struct Rule {
 #[derive(Deserialize)]
 struct GrammarConfig {
     grammars: [Grammar; 1],
+    target_versions: TargetVersions,
 }
 
 #[derive(Deserialize)]
 struct Grammar {
     declarations: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TargetVersions {
+    #[serde(default)]
+    versions: Vec<String>,
+    min: Option<String>,
+    max: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TargetVersionInput {
+    version: String,
 }
 
 #[derive(Serialize)]
@@ -186,6 +202,101 @@ fn check(input: CheckInput) -> Result<Value, ()> {
     Ok(json!({ "state": "complete", "facts": facts }))
 }
 
+fn is_numeric_segment(segment: &str) -> bool {
+    !segment.is_empty()
+        && segment.bytes().all(|b| b.is_ascii_digit())
+        && (segment == "0" || !segment.starts_with('0'))
+}
+
+fn parse_numeric_version(value: &str) -> Option<Vec<u64>> {
+    let parts: Vec<&str> = value.split('.').collect();
+    if parts.is_empty() || parts.len() > 3 {
+        return None;
+    }
+    let mut parsed = Vec::with_capacity(parts.len());
+    for part in parts {
+        if !is_numeric_segment(part) {
+            return None;
+        }
+        parsed.push(part.parse::<u64>().ok()?);
+    }
+    Some(parsed)
+}
+
+fn pad_lower(parts: &[u64]) -> (u64, u64, u64) {
+    (
+        parts[0],
+        parts.get(1).copied().unwrap_or(0),
+        parts.get(2).copied().unwrap_or(0),
+    )
+}
+
+fn pad_upper(parts: &[u64]) -> (u64, u64, u64) {
+    (
+        parts[0],
+        parts.get(1).copied().unwrap_or(u64::MAX),
+        parts.get(2).copied().unwrap_or(u64::MAX),
+    )
+}
+
+fn supports_target_version(spec: &TargetVersions, version: &str) -> Result<bool, ()> {
+    if spec.versions.is_empty() && spec.min.is_none() && spec.max.is_none() {
+        return Err(());
+    }
+    if spec.versions.iter().any(String::is_empty) {
+        return Err(());
+    }
+    let min = match &spec.min {
+        Some(raw) => Some(parse_numeric_version(raw).ok_or(())?),
+        None => None,
+    };
+    let max = match &spec.max {
+        Some(raw) => Some(parse_numeric_version(raw).ok_or(())?),
+        None => None,
+    };
+    if let (Some(lo), Some(hi)) = (&min, &max) {
+        if pad_lower(lo) > pad_upper(hi) {
+            return Err(());
+        }
+    }
+    if spec.versions.iter().any(|candidate| candidate == version) {
+        return Ok(true);
+    }
+    if min.is_none() && max.is_none() {
+        return Ok(false);
+    }
+    let Some(parsed) = parse_numeric_version(version) else {
+        return Ok(false);
+    };
+    let require_minor =
+        min.as_ref().is_some_and(|v| v.len() >= 2) || max.as_ref().is_some_and(|v| v.len() >= 2);
+    if require_minor && parsed.len() < 2 {
+        return Ok(false);
+    }
+    let candidate = pad_lower(&parsed);
+    if let Some(lo) = &min {
+        if candidate < pad_lower(lo) {
+            return Ok(false);
+        }
+    }
+    if let Some(hi) = &max {
+        if candidate > pad_upper(hi) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+fn target_version(input: TargetVersionInput) -> Result<Value, ()> {
+    if input.version.is_empty() {
+        return Err(());
+    }
+    let grammar: GrammarConfig =
+        serde_json::from_str(include_str!("../../../runtime/grammar.json")).map_err(|_| ())?;
+    let supported = supports_target_version(&grammar.target_versions, &input.version)?;
+    Ok(json!({ "version": input.version, "supported": supported }))
+}
+
 fn respond(input: &[u8]) -> Result<Value, ()> {
     let request: Request = serde_json::from_slice(input).map_err(|_| ())?;
     if request.protocol != PROTOCOL {
@@ -197,8 +308,11 @@ fn respond(input: &[u8]) -> Result<Value, ()> {
             "version": env!("CARGO_PKG_VERSION"),
             "rules_api": [RULES_API],
             "capabilities": [DECLARATIONS, MATCHES],
-            "operations": ["check"]
+            "operations": ["check", "target.version"]
         }),
+        "target.version" => serde_json::from_value(request.input)
+            .map_err(|_| ())
+            .and_then(target_version)?,
         "check" => serde_json::from_value(request.input)
             .map_err(|_| ())
             .and_then(check)

@@ -1,6 +1,15 @@
 {
   "id": "lekalo-rust",
   "version": "0.2.0",
+  "target_versions": {
+    "versions": [
+      "2018",
+      "2021",
+      "2024"
+    ],
+    "min": "1.70",
+    "max": "1.99"
+  },
   "grammars": [
     {
       "file": "tree-sitter-rust.wasm",
