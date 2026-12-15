@@ -308,7 +308,8 @@ fn respond(input: &[u8]) -> Result<Value, ()> {
             "version": env!("CARGO_PKG_VERSION"),
             "rules_api": [RULES_API],
             "capabilities": [DECLARATIONS, MATCHES],
-            "operations": ["check", "target.version"]
+            "operations": ["check", "target.version"],
+            "binding_apis": [QUERIES]
         }),
         "target.version" => serde_json::from_value(request.input)
             .map_err(|_| ())
