@@ -41,7 +41,14 @@ fn advertises_the_same_syntax_capabilities_as_the_portable_runtime() {
     keys.sort();
     assert_eq!(
         keys,
-        vec!["capabilities", "id", "operations", "rules_api", "version"]
+        vec![
+            "binding_apis",
+            "capabilities",
+            "id",
+            "operations",
+            "rules_api",
+            "version"
+        ]
     );
     assert_eq!(info["id"], "lekalo-rust");
     assert_eq!(
@@ -50,6 +57,7 @@ fn advertises_the_same_syntax_capabilities_as_the_portable_runtime() {
     );
     assert_eq!(info["operations"], json!(["check", "target.version"]));
     assert_eq!(info["rules_api"], json!(["lekalo/contract-rules/v1"]));
+    assert_eq!(info["binding_apis"], json!(["lekalo-rust.queries/v1"]));
 }
 
 #[test]
