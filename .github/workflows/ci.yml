@@ -48,3 +48,11 @@ jobs:
       - uses: ichinya/lekalo-adapter-sdk/.github/actions/package-contract@727243fd12b0eb52409ddb41d8bbbfa143098191
         with:
           host: aad157638c0575e1dcea0da0bd13dffe0f1835d2
+
+  contracts-forward:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ichinya/lekalo-adapter-sdk/.github/actions/package-contract@727243fd12b0eb52409ddb41d8bbbfa143098191
+        with:
+          host: aa36ac2a29ac4307f4190bed9f74dc66ed9a7e3e
