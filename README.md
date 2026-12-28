@@ -69,6 +69,8 @@ components:
 Добавьте бинарник в PATH, выполните `lekalo runtime lock`, затем
 `lekalo runtime check`.
 
-## Portable runtime
+## Git package
 
-Select `gh/ichinya/lekalo-rust` as a component runtime and run `lekalo runtime lock`. Node runs the pinned WebAssembly grammar. The `source.declarations/v1` result lists syntactic declarations with path, kind and name. Rule-specific `source.matches/v1` bindings under `lekalo-rust.queries/v1` map each check ID to a Tree-sitter query. Syntax errors produce incomplete evidence. Grammar from tree-sitter-rust 0.24.0 (see `runtime/LICENSE.grammar`).
+The Git source `gh/ichinya/lekalo-rust` also selects `lekalo-rust-check` from PATH. Install it as above before running `lekalo runtime lock`. Existing locks retain the old commit until you update them.
+
+The `source.declarations/v1` result lists syntactic declarations with path, kind and name. Rule-specific `source.matches/v1` bindings under `lekalo-rust.queries/v1` map each check ID to a Tree-sitter query. Syntax errors produce incomplete evidence. Grammar from tree-sitter-rust 0.24.0 (see `runtime/LICENSE.grammar`).

@@ -4,16 +4,10 @@
   "version": "0.2.0",
   "kind": "runtime",
   "command": [
-    "node",
-    "runtime/entry.cjs"
+    "lekalo-rust-check"
   ],
-  "libraries": {
-    "parser": "gh/ichinya/lekalo-adapter-sdk#01beed2222dfbb33d846a18c5b2bafb0686507cb"
-  },
   "files": [
-    "runtime/entry.cjs",
     "runtime/grammar.json",
-    "runtime/LICENSE.grammar",
-    "runtime/tree-sitter-rust.wasm"
+    "runtime/LICENSE.grammar"
   ]
 }
