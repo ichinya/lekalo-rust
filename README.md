@@ -42,7 +42,8 @@ services:
 ## Нативная проверка контрактов
 
 `lekalo-rust-check` получает Rust-исходники и правила через stdin по
-`lekalo/runtime/v1`. Использует нативную грамматику Tree-sitter Rust 0.24.0.
+`lekalo/runtime/v1`. Использует нативную грамматику Tree-sitter Rust 0.24.0 и общий
+[модуль SDK](https://github.com/ichinya/lekalo-adapter-sdk/tree/main/sdk/syntax-runtime).
 Поддерживает `describe`, `check` и `target.version`, факты `source.declarations/v1` и
 `source.matches/v1`, а также bindings `lekalo-rust.queries/v1` из существующих
 пакетов правил.
