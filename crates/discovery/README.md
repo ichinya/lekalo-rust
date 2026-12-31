@@ -9,6 +9,11 @@ conventional gate commands are observations, never execution authority.
 cargo test --locked --manifest-path crates/discovery/Cargo.toml
 ```
 
+The discovery executable parses each supplied Cargo.toml once. It returns
+the package name and up to 64 declared workspace members in manifest order.
+Invalid TOML yields no name or workspace evidence. Paths and globs stay
+literal until the host checks them.
+
 The core supplies bounded, no-follow reads, validates member paths, applies
 collection limits and maps observations to the existing public receipt.
 The compatibility snapshot is pinned by repository, commit and per-file SHA-256.

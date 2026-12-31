@@ -30,8 +30,12 @@ fn request(operation: &str, input: Value) -> Value {
 }
 
 #[test]
-fn advertises_the_same_syntax_capabilities_as_the_portable_runtime() {
+fn advertises_the_package_syntax_capabilities() {
     let info = request("describe", json!({}));
+    let package: Value =
+        serde_json::from_str(include_str!("../../../lekalo.package.json")).unwrap();
+    assert_eq!(info["version"], package["version"]);
+    assert_eq!(package["command"], json!([env!("CARGO_PKG_NAME")]));
     let mut keys: Vec<&str> = info
         .as_object()
         .unwrap()

@@ -118,20 +118,20 @@ fn inspect(name: &str, path: &str, text: Option<&str>, _: &Value, out: &mut Valu
             json!({"label":"rust","kind":"language","path":path,"field":null,"confidence":"high"}),
         );
         gates(out, path, d::GATES);
-        let n = text.and_then(|s| d::cargo_package_name_bytes(s.as_bytes()));
+        let manifest = text.and_then(|s| d::CargoManifest::parse(s.as_bytes()));
         module(
             out,
             path,
-            n.as_deref(),
+            manifest.as_ref().and_then(d::CargoManifest::package_name),
             false,
             30,
             "Cargo.toml#package.name",
         );
-        if let Some(text) = text.filter(|s| d::has_cargo_workspace(s.as_bytes())) {
+        if let Some(members) = manifest.and_then(|doc| doc.workspace_members(64)) {
             push(
                 out,
                 "workspaces",
-                json!({"path":path_dir(path),"ecosystem":"rust","members":d::cargo_workspace_members(text.as_bytes(),64),"confidence":"high"}),
+                json!({"path":path_dir(path),"ecosystem":"rust","members":members,"confidence":"high"}),
             );
         }
     }
