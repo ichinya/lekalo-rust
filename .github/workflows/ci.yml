@@ -56,6 +56,7 @@ jobs:
         host:
           - 806db45f04470cc8069e4a63722e4d9869f60982 # Native host
           - aad157638c0575e1dcea0da0bd13dffe0f1835d2 # CLI 1.3.3 compatibility
+          - aa36ac2a29ac4307f4190bed9f74dc66ed9a7e3e # Released CLI 1.3.9
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
